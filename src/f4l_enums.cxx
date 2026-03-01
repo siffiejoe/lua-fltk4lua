@@ -543,7 +543,7 @@ MOON_LOCAL void f4l_push_align( lua_State* L, Fl_Align a ) {
 
 MOON_LOCAL Fl_Font f4l_check_font( lua_State* L, int idx ) {
   if( lua_type( L, idx ) == LUA_TNUMBER )
-    return moon_checkint( L, idx, 0, FL_FREE_FONT-1 );
+    return moon_checkint( L, idx, 0, INT_MAX );
   else {
     static char const* const names[] = {
       FONT_LIST( F4L_GEN_NAME )
@@ -758,6 +758,42 @@ static int f4l_shortcut_label( lua_State* L ) {
   return 1;
 }
 
+
+static int f4l_set_font( lua_State* L ) {
+  Fl_Font f = f4l_check_font( L, 1 );
+  F4L_TRY( L ) {
+    if( lua_isnumber( L, 2 ) ) {
+      Fl::set_font( f, (Fl_Font)lua_tointeger( L, 2 ) );
+    } else {
+      char const* name = luaL_checkstring( L, 2 );
+      Fl::set_font( f, name );
+    }
+  } F4L_CATCH( L );
+  return 0;
+}
+
+
+static int f4l_get_font_name( lua_State* L ) {
+  Fl_Font f = f4l_check_font( L, 1 );
+  F4L_TRY( L ) {
+    char const* name = Fl::get_font_name( f );
+    if( name )
+      lua_pushstring( L, name );
+    else
+      lua_pushnil( L );
+  } F4L_CATCH( L );
+  return 1;
+}
+
+
+static int f4l_set_fonts( lua_State* L ) {
+  char const* s = luaL_optstring( L, 1, NULL );
+  F4L_TRY( L ) {
+    lua_pushinteger( L, Fl::set_fonts( s ) );
+  } F4L_CATCH( L );
+  return 1;
+}
+
 F4L_LUA_LLINKAGE_END
 
 
@@ -773,6 +809,9 @@ MOON_LOCAL void f4l_enums_setup( lua_State* L ) {
     { "set_color", f4l_set_color },
     { "cursor", f4l_cursor },
     { "shortcut_label", f4l_shortcut_label },
+    { "set_font", f4l_set_font },
+    { "get_font_name", f4l_get_font_name },
+    { "set_fonts", f4l_set_fonts },
     { NULL, NULL }
   };
   moon_flag_def_shortcut( L );
